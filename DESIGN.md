@@ -38,7 +38,7 @@ No clock or progress indicator is shown during a wait.
 
 ## History and stats (solo and multiplayer rounds)
 
-Saved in the browser, per mode and filterable by player: recent rounds, average % off, best round, tendency to run early or late, and a clear button.
+Always visible on the main page: beside the settings on wide screens, below them on narrow ones. It follows the selected mode and can be filtered by player: average % off, best round, tendency to run early or late, the last 20 rounds, and a button that clears both modes. Saved in the browser.
 
 ## Details
 
