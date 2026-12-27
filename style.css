@@ -31,6 +31,14 @@ main { width: min(32rem, 100%); padding: 1rem; }
   background: var(--card); border-radius: 1.5rem; padding: 1.5rem;
   box-shadow: 0 10px 40px #0002; text-align: center;
 }
+.card + .card { margin-top: 1rem; }
+/* Main page: history sits beside the settings when there is room, below them when not. */
+@media (min-width: 56rem) {
+  main:has(.card + .card) {
+    width: min(66rem, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start;
+  }
+  .card + .card { margin-top: 0; }
+}
 h1 { font-weight: 300; font-size: 1.8rem; margin: 0 0 1rem; }
 h2 { font-weight: 400; margin: .5rem 0; }
 fieldset { border: 0; padding: 0; margin: 0 0 1rem; }

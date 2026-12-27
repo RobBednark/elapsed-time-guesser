@@ -21,6 +21,7 @@
     ...load('etg.settings', {}),
   };
   let history = load('etg.history', []);
+  let historyPlayer = '*'; // '*' is everyone, '' is solo
   let game = null;   // the running session
   let timer = null;  // pending mode 2 wait
   let wakeLock = null;
@@ -167,10 +168,9 @@
         h('div', { className: 'row' }, choice('Solo', 'multi', false), choice('Multiplayer', 'multi', true))),
       players,
       h('p', { className: 'error', role: 'alert' }, error),
-      h('div', { className: 'row' },
-        button('Play', startGame, { className: 'primary', 'data-focus': '' }),
-        button('History', () => showHistory())),
+      button('Play', startGame, { className: 'primary', 'data-focus': '' }),
     );
+    app.append(historyCard());
   }
 
   function startGame() {
@@ -395,36 +395,43 @@
   }
 
   // ---------- history ----------
-  function showHistory(mode = settings.mode, who = '*') {
-    reset();
+  // Shown with the settings on the main page, for the selected mode.
+  function historyCard() {
+    const { mode } = settings;
     const inMode = history.filter((e) => e.mode === mode);
     const people = [...new Set(inMode.map((e) => e.player).filter(Boolean))].sort();
-    const shown = inMode.filter((e) => who === '*' || (e.player || '') === who);
-    const s = L.stats(shown);
+    if (historyPlayer && !people.includes(historyPlayer)) historyPlayer = '*';
     const whoName = (p) => p || 'Solo';
+    const details = h('div');
 
-    screen(
-      h('h1', {}, 'History'),
-      h('div', { className: 'row' }, Object.entries(MODES).map(([k, v]) =>
-        button(v, () => showHistory(k), { 'aria-pressed': String(k === mode) }))),
-      h('select', { 'aria-label': 'Player', onchange: (e) => showHistory(mode, e.target.value) },
-        [['*', 'Everyone'], ['', 'Solo'], ...people.map((p) => [p, p])].map(([value, label]) =>
-          h('option', { value, selected: value === who }, label))),
-      s ? [
+    function showRounds() {
+      const shown = inMode.filter((e) => historyPlayer === '*' || (e.player || '') === historyPlayer);
+      const s = L.stats(shown);
+      details.replaceChildren(...(s ? [
         h('p', {}, `${s.count} round${s.count === 1 ? '' : 's'} · average ${pct(s.avgPct)} off`),
         h('p', {}, `Best: ${pct(s.best.pct)} off on ${s.best.target} s (${whoName(s.best.player)})`),
         h('p', {}, `Tendency: ${diffText(s.avgDiff, mode)} on average`),
         table(['Player', 'Target', mode === 'stop' ? 'Time' : 'Guess', 'Off'],
           shown.slice(-20).reverse().map((e) => [whoName(e.player), `${e.target} s`, secs(e.value), pct(e.pct)])),
-      ] : h('p', { className: 'muted' }, 'No rounds yet.'),
-      h('div', { className: 'row' },
-        button('Back', () => showSetup(), { className: 'primary', 'data-focus': '' }),
-        history.length > 0 && button('Clear all history', () => {
-          if (!confirm('Delete all saved rounds?')) return;
-          history = [];
-          save('etg.history', history);
-          showHistory(mode);
-        })));
+      ] : [h('p', { className: 'muted' }, 'No rounds yet.')]));
+    }
+    showRounds();
+
+    return h('section', { className: 'card', 'aria-label': 'History' },
+      h('h2', {}, 'History'),
+      h('p', { className: 'muted' }, MODES[mode]),
+      inMode.length > 0 && h('select', {
+        'aria-label': 'Player',
+        onchange: (e) => { historyPlayer = e.target.value; showRounds(); },
+      }, [['*', 'Everyone'], ['', 'Solo'], ...people.map((p) => [p, p])].map(([value, label]) =>
+        h('option', { value, selected: value === historyPlayer }, label))),
+      details,
+      history.length > 0 && button('Clear all history', () => {
+        if (!confirm('Delete all saved rounds in both modes?')) return;
+        history = [];
+        save('etg.history', history);
+        showSetup();
+      }));
   }
 
   // A held-down key must not press Start and then End straight away.
